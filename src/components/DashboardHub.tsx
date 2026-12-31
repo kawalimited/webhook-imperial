@@ -17,7 +17,6 @@ interface DashboardHubProps {
 function parseHashToView(rawHash: string): AppView {
   const cleaned = rawHash.replace(/^#/, "").trim().toLowerCase();
   if (!cleaned || cleaned === "dashboard") return "dashboard";
-  // Alias singkat bila user mengetik #announce
   if (cleaned === "announce") return "announcement";
   if (isValidChannelId(cleaned)) return cleaned;
   return "dashboard";
@@ -29,7 +28,6 @@ export function DashboardHub({
 }: DashboardHubProps) {
   const [activeView, setActiveView] = useState<AppView>("dashboard");
 
-  // Sinkronisasi awal & saat tombol Back/Forward browser ditekan
   useEffect(() => {
     const syncFromHash = () => {
       setActiveView(parseHashToView(window.location.hash));
@@ -46,7 +44,8 @@ export function DashboardHub({
       window.location.hash = nextHash;
     }
     setActiveView(view);
-    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+    // Gunakan scrollTo(0, 0) standar agar kompatibel di semua versi Chrome/WebView Android
+    window.scrollTo(0, 0);
   }, []);
 
   const totalChannels = channels.length;
