@@ -111,6 +111,7 @@ export default async function DashboardPage() {
               <div className="mt-5 pt-4 border-t border-imperial-border/80">
                 <Link
                   href={ch.route}
+                  prefetch={false}
                   className="imperial-btn-secondary w-full justify-between group-hover:border-imperial-red/50 group-hover:bg-imperial-red/10 group-hover:text-white"
                 >
                   <span>Buka Channel {ch.name}</span>
