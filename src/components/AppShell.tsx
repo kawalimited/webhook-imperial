@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
@@ -12,17 +11,23 @@ import {
 } from "lucide-react";
 import { ImperialLogo } from "@/components/ImperialLogo";
 import { ChannelIcon } from "@/components/ChannelIcon";
-import type { PublicChannelInfo } from "@/types/webhook";
+import type { ChannelId, PublicChannelInfo } from "@/types/webhook";
+
+export type AppView = "dashboard" | ChannelId;
 
 interface AppShellProps {
   channels: PublicChannelInfo[];
   sessionExpiresAt: number;
+  activeView?: AppView;
+  onNavigate?: (view: AppView) => void;
   children: React.ReactNode;
 }
 
 export function AppShell({
   channels,
   sessionExpiresAt,
+  activeView,
+  onNavigate,
   children,
 }: AppShellProps) {
   const pathname = usePathname();
@@ -31,7 +36,6 @@ export function AppShell({
   const [formattedExpiry, setFormattedExpiry] = useState<string>("—");
 
   // Format tanggal hanya di client untuk mencegah React hydration mismatch
-  // antara timezone server (UTC di Vercel) dan browser user (WIB/Android).
   useEffect(() => {
     try {
       const formatted = new Intl.DateTimeFormat("id-ID", {
@@ -46,10 +50,10 @@ export function AppShell({
     }
   }, [sessionExpiresAt]);
 
-  // Tutup sidebar otomatis saat route berubah
+  // Tutup sidebar otomatis saat view atau route berubah
   useEffect(() => {
     setSidebarOpen(false);
-  }, [pathname]);
+  }, [pathname, activeView]);
 
   // Kunci scroll body hanya ketika sidebar mobile terbuka + tutup dengan Escape
   useEffect(() => {
@@ -70,6 +74,15 @@ export function AppShell({
     };
   }, [sidebarOpen]);
 
+  function handleSelectView(view: AppView) {
+    setSidebarOpen(false);
+    if (onNavigate) {
+      onNavigate(view);
+      return;
+    }
+    window.location.assign(view === "dashboard" ? "/" : `/#${view}`);
+  }
+
   async function handleLogout() {
     if (loggingOut) return;
     setLoggingOut(true);
@@ -79,6 +92,10 @@ export function AppShell({
       window.location.assign("/login");
     }
   }
+
+  const isDashboardActive = activeView
+    ? activeView === "dashboard"
+    : pathname === "/dashboard" || pathname === "/";
 
   return (
     <div className="relative flex min-h-screen flex-col lg:flex-row">
@@ -95,7 +112,14 @@ export function AppShell({
           <Menu className="h-5 w-5" />
         </button>
 
-        <ImperialLogo size="sm" />
+        <button
+          type="button"
+          onClick={() => handleSelectView("dashboard")}
+          className="touch-manipulation focus:outline-none"
+          aria-label="Kembali ke Dashboard"
+        >
+          <ImperialLogo size="sm" />
+        </button>
 
         <button
           type="button"
@@ -130,14 +154,13 @@ export function AppShell({
       >
         {/* Sidebar Header */}
         <div className="flex items-center justify-between border-b border-imperial-border px-5 py-4">
-          <Link
-            href="/dashboard"
-            prefetch={false}
-            onClick={() => setSidebarOpen(false)}
-            className="touch-manipulation focus:outline-none"
+          <button
+            type="button"
+            onClick={() => handleSelectView("dashboard")}
+            className="touch-manipulation text-left focus:outline-none"
           >
             <ImperialLogo size="md" showSubtitle />
-          </Link>
+          </button>
           {sidebarOpen && (
             <button
               type="button"
@@ -156,23 +179,22 @@ export function AppShell({
             <div className="mb-2 px-2.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-imperial-dim">
               Overview
             </div>
-            <Link
-              href="/dashboard"
-              prefetch={false}
-              onClick={() => setSidebarOpen(false)}
-              className={`flex touch-manipulation items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
-                pathname === "/dashboard"
+            <button
+              type="button"
+              onClick={() => handleSelectView("dashboard")}
+              className={`flex w-full touch-manipulation items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors ${
+                isDashboardActive
                   ? "border border-imperial-red/40 bg-imperial-red/15 text-white"
                   : "border border-transparent text-imperial-muted hover:bg-imperial-panel hover:text-white"
               }`}
             >
               <LayoutDashboard
                 className={`h-4 w-4 ${
-                  pathname === "/dashboard" ? "text-imperial-red" : "text-imperial-dim"
+                  isDashboardActive ? "text-imperial-red" : "text-imperial-dim"
                 }`}
               />
               Dashboard
-            </Link>
+            </button>
           </div>
 
           <div>
@@ -181,15 +203,16 @@ export function AppShell({
             </div>
             <ul className="space-y-1">
               {channels.map((ch) => {
-                const active = pathname === ch.route;
+                const active = activeView
+                  ? activeView === ch.id
+                  : pathname === ch.route;
                 const configured = ch.status === "CONFIGURED";
                 return (
                   <li key={ch.id}>
-                    <Link
-                      href={ch.route}
-                      prefetch={false}
-                      onClick={() => setSidebarOpen(false)}
-                      className={`flex touch-manipulation items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm transition-colors ${
+                    <button
+                      type="button"
+                      onClick={() => handleSelectView(ch.id)}
+                      className={`flex w-full touch-manipulation items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors ${
                         active
                           ? "border border-imperial-red/40 bg-imperial-red/15 font-medium text-white"
                           : "border border-transparent text-imperial-muted hover:bg-imperial-panel hover:text-white"
@@ -210,7 +233,7 @@ export function AppShell({
                         }`}
                         title={ch.status}
                       />
-                    </Link>
+                    </button>
                   </li>
                 );
               })}
