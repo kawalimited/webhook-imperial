@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   LayoutDashboard,
   LogOut,
@@ -29,13 +29,47 @@ export function AppShell({
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [formattedExpiry, setFormattedExpiry] = useState<string>("—");
 
-  const formattedExpiry = new Intl.DateTimeFormat("id-ID", {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(sessionExpiresAt));
+  // Format tanggal hanya di client untuk mencegah React hydration mismatch
+  // antara timezone server (UTC di Vercel) dan browser user (WIB/Android).
+  useEffect(() => {
+    try {
+      const formatted = new Intl.DateTimeFormat("id-ID", {
+        day: "2-digit",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format(new Date(sessionExpiresAt));
+      setFormattedExpiry(formatted);
+    } catch {
+      setFormattedExpiry("24 jam");
+    }
+  }, [sessionExpiresAt]);
+
+  // Tutup sidebar otomatis saat route berubah
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [pathname]);
+
+  // Kunci scroll body hanya ketika sidebar mobile terbuka + tutup dengan Escape
+  useEffect(() => {
+    if (!sidebarOpen) {
+      document.body.style.overflow = "";
+      return;
+    }
+
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSidebarOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [sidebarOpen]);
 
   async function handleLogout() {
     if (loggingOut) return;
@@ -49,23 +83,27 @@ export function AppShell({
   }
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row">
+    <div className="relative flex min-h-screen flex-col lg:flex-row">
       {/* Mobile Header */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-imperial-border bg-imperial-surface/95 px-4 py-3 backdrop-blur lg:hidden">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-imperial-border bg-imperial-surface px-4 py-3 lg:hidden">
         <button
           type="button"
-          onClick={() => setSidebarOpen(true)}
-          className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-imperial-border bg-imperial-panel text-imperial-text hover:border-imperial-red/60"
+          onClick={() => setSidebarOpen((prev) => !prev)}
+          className="inline-flex h-10 w-10 touch-manipulation items-center justify-center rounded-lg border border-imperial-border bg-imperial-panel text-imperial-text hover:border-imperial-red/60 active:bg-imperial-elevated"
           aria-label="Buka menu navigasi"
+          aria-expanded={sidebarOpen}
+          aria-controls="mobile-sidebar"
         >
           <Menu className="h-5 w-5" />
         </button>
+
         <ImperialLogo size="sm" />
+
         <button
           type="button"
           onClick={handleLogout}
           disabled={loggingOut}
-          className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-imperial-border bg-imperial-panel text-imperial-muted hover:border-imperial-red/60 hover:text-white disabled:opacity-50"
+          className="inline-flex h-10 w-10 touch-manipulation items-center justify-center rounded-lg border border-imperial-border bg-imperial-panel text-imperial-muted hover:border-imperial-red/60 hover:text-white active:bg-imperial-elevated disabled:opacity-50"
           aria-label="Logout"
           title="Logout"
         >
@@ -73,10 +111,10 @@ export function AppShell({
         </button>
       </header>
 
-      {/* Mobile Overlay */}
+      {/* Mobile Overlay — hanya aktif/terpasang saat sidebar terbuka */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/70 backdrop-blur-xs lg:hidden"
+          className="fixed inset-0 z-40 touch-manipulation bg-black/70 backdrop-blur-sm lg:hidden"
           onClick={() => setSidebarOpen(false)}
           aria-hidden="true"
         />
@@ -84,8 +122,12 @@ export function AppShell({
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-imperial-border bg-imperial-surface transition-transform duration-200 ease-out lg:static lg:z-auto lg:w-64 lg:shrink-0 lg:translate-x-0 ${
-          sidebarOpen ? "translate-x-0" : "-translate-x-full"
+        id="mobile-sidebar"
+        aria-hidden={!sidebarOpen ? undefined : false}
+        className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-imperial-border bg-imperial-surface transition-transform duration-200 ease-out lg:static lg:z-auto lg:visible lg:pointer-events-auto lg:w-64 lg:max-w-none lg:shrink-0 lg:translate-x-0 ${
+          sidebarOpen
+            ? "visible pointer-events-auto translate-x-0"
+            : "invisible pointer-events-none -translate-x-full"
         }`}
       >
         {/* Sidebar Header */}
@@ -93,18 +135,20 @@ export function AppShell({
           <Link
             href="/dashboard"
             onClick={() => setSidebarOpen(false)}
-            className="focus:outline-none"
+            className="touch-manipulation focus:outline-none"
           >
             <ImperialLogo size="md" showSubtitle />
           </Link>
-          <button
-            type="button"
-            onClick={() => setSidebarOpen(false)}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-imperial-muted hover:bg-imperial-panel hover:text-white lg:hidden"
-            aria-label="Tutup menu"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          {sidebarOpen && (
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(false)}
+              className="inline-flex h-9 w-9 touch-manipulation items-center justify-center rounded-md text-imperial-muted hover:bg-imperial-panel hover:text-white active:bg-imperial-elevated lg:hidden"
+              aria-label="Tutup menu"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          )}
         </div>
 
         {/* Navigation */}
@@ -116,7 +160,7 @@ export function AppShell({
             <Link
               href="/dashboard"
               onClick={() => setSidebarOpen(false)}
-              className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+              className={`flex touch-manipulation items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                 pathname === "/dashboard"
                   ? "border border-imperial-red/40 bg-imperial-red/15 text-white"
                   : "border border-transparent text-imperial-muted hover:bg-imperial-panel hover:text-white"
@@ -144,7 +188,7 @@ export function AppShell({
                     <Link
                       href={ch.route}
                       onClick={() => setSidebarOpen(false)}
-                      className={`flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm transition-colors ${
+                      className={`flex touch-manipulation items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm transition-colors ${
                         active
                           ? "border border-imperial-red/40 bg-imperial-red/15 font-medium text-white"
                           : "border border-transparent text-imperial-muted hover:bg-imperial-panel hover:text-white"
@@ -181,7 +225,7 @@ export function AppShell({
             </div>
             <div className="min-w-0 text-xs">
               <div className="font-semibold text-white">Admin Session</div>
-              <div className="truncate text-imperial-dim">
+              <div className="truncate text-imperial-dim" suppressHydrationWarning>
                 Aktif hingga {formattedExpiry}
               </div>
             </div>
@@ -191,7 +235,7 @@ export function AppShell({
             type="button"
             onClick={handleLogout}
             disabled={loggingOut}
-            className="imperial-btn-secondary w-full py-2 text-xs font-semibold hover:border-imperial-red/50 hover:text-red-300"
+            className="imperial-btn-secondary w-full touch-manipulation py-2 text-xs font-semibold hover:border-imperial-red/50 hover:text-red-300"
           >
             <LogOut className="h-3.5 w-3.5" />
             {loggingOut ? "Keluar..." : "Logout"}
@@ -200,7 +244,7 @@ export function AppShell({
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 min-w-0">
+      <main className="relative z-0 min-w-0 flex-1">
         <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           {children}
         </div>
