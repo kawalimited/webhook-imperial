@@ -1,12 +1,11 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { AlertCircle, Eye, EyeOff, KeyRound, ShieldCheck } from "lucide-react";
 import { ImperialLogo } from "@/components/ImperialLogo";
 
 function LoginForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const nextPath = searchParams.get("next") || "/dashboard";
 
@@ -46,8 +45,10 @@ function LoginForm() {
           ? nextPath
           : "/dashboard";
       setPassword("");
-      router.replace(safeNext);
-      router.refresh();
+
+      // Hard navigation setelah login agar browser memastikan cookie HttpOnly
+      // langsung aktif dan terhindar dari race condition router.replace + router.refresh di Next.js 14.
+      window.location.assign(safeNext);
     } catch {
       setError("Gagal terhubung ke server autentikasi.");
       setSubmitting(false);
