@@ -4,19 +4,38 @@ import React from "react";
  * Renderer Markdown Discord yang aman (tanpa dangerouslySetInnerHTML).
  * Mendukung: code block ```...```, inline code `...`, **bold**, __underline__,
  * ~~strikethrough~~, *italic*, [label](https://...), @everyone, @here, <@&roleId>.
+ *
+ * PENTING: Menggunakan instance RegExp lokal di setiap pemanggilan rekursif
+ * agar `lastIndex` tidak pernah saling menimpa dan menyebabkan infinite loop.
  */
 
-const TOKEN_REGEX =
-  /(```[\s\S]*?```|`[^`\n]+`|\*\*[^*\n]+\*\*|__[^_\n]+__|~~[^~\n]+~~|\*[^*\n]+\*|\[[^\]]+\]\(https?:\/\/[^\s)]+\)|@everyone|@here|<@&\d{17,20}>)/g;
+const TOKEN_PATTERN =
+  "(```[\\s\\S]*?```|`[^`\\n]+`|\\*\\*[^*\\n]+\\*\\*|__[^_\\n]+__|~~[^~\\n]+~~|\\*[^*\\n]+\\*|\\[[^\\]]+\\]\\(https?:\\/\\/[^\\s)]+\\)|@everyone|@here|<@&\\d{17,20}>)";
 
-function renderInlineTokens(text: string, keyPrefix: string): React.ReactNode[] {
+const MAX_NESTING_DEPTH = 6;
+
+function renderInlineTokens(
+  text: string,
+  keyPrefix: string,
+  depth = 0
+): React.ReactNode[] {
+  if (!text || depth >= MAX_NESTING_DEPTH) {
+    return [text];
+  }
+
+  const regex = new RegExp(TOKEN_PATTERN, "g");
   const parts: React.ReactNode[] = [];
   let lastIndex = 0;
   let match: RegExpExecArray | null;
   let idx = 0;
 
-  TOKEN_REGEX.lastIndex = 0;
-  while ((match = TOKEN_REGEX.exec(text)) !== null) {
+  while ((match = regex.exec(text)) !== null) {
+    // Pengaman tambahan jika terjadi zero-length match
+    if (match[0].length === 0) {
+      regex.lastIndex += 1;
+      continue;
+    }
+
     if (match.index > lastIndex) {
       parts.push(
         <React.Fragment key={`${keyPrefix}-t-${idx}`}>
@@ -52,25 +71,25 @@ function renderInlineTokens(text: string, keyPrefix: string): React.ReactNode[] 
     } else if (token.startsWith("**") && token.endsWith("**")) {
       parts.push(
         <strong key={tokenKey} className="font-bold text-white">
-          {renderInlineTokens(token.slice(2, -2), `${tokenKey}-b`)}
+          {renderInlineTokens(token.slice(2, -2), `${tokenKey}-b`, depth + 1)}
         </strong>
       );
     } else if (token.startsWith("__") && token.endsWith("__")) {
       parts.push(
         <span key={tokenKey} className="underline">
-          {renderInlineTokens(token.slice(2, -2), `${tokenKey}-u`)}
+          {renderInlineTokens(token.slice(2, -2), `${tokenKey}-u`, depth + 1)}
         </span>
       );
     } else if (token.startsWith("~~") && token.endsWith("~~")) {
       parts.push(
         <del key={tokenKey} className="line-through opacity-80">
-          {renderInlineTokens(token.slice(2, -2), `${tokenKey}-s`)}
+          {renderInlineTokens(token.slice(2, -2), `${tokenKey}-s`, depth + 1)}
         </del>
       );
     } else if (token.startsWith("*") && token.endsWith("*")) {
       parts.push(
         <em key={tokenKey} className="italic">
-          {renderInlineTokens(token.slice(1, -1), `${tokenKey}-i`)}
+          {renderInlineTokens(token.slice(1, -1), `${tokenKey}-i`, depth + 1)}
         </em>
       );
     } else if (token.startsWith("[")) {
@@ -128,7 +147,7 @@ export function DiscordMarkdown({ text }: { text: string }) {
   if (!text) return null;
   return (
     <div className="whitespace-pre-wrap break-words leading-[1.4]">
-      {renderInlineTokens(text, "md")}
+      {renderInlineTokens(text, "md", 0)}
     </div>
   );
 }
