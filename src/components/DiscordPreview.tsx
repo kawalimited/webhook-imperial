@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { DiscordMarkdown } from "@/components/DiscordMarkdown";
 import {
   isEmbedEmpty,
@@ -62,6 +62,23 @@ export const DiscordPreview = React.memo(function DiscordPreview({
   uploads,
   channelLabel,
 }: DiscordPreviewProps) {
+  const [mounted, setMounted] = useState(false);
+  const [currentClock, setCurrentClock] = useState("--:--");
+
+  useEffect(() => {
+    setMounted(true);
+    try {
+      setCurrentClock(
+        new Intl.DateTimeFormat("id-ID", {
+          hour: "2-digit",
+          minute: "2-digit",
+        }).format(new Date())
+      );
+    } catch {
+      setCurrentClock("--:--");
+    }
+  }, []);
+
   const displayName = username.trim() || "Imperial Hardcore";
   const validAvatar = avatarUrl.trim() && isValidHttpUrl(avatarUrl) ? avatarUrl.trim() : null;
 
@@ -135,12 +152,8 @@ export const DiscordPreview = React.memo(function DiscordPreview({
               <span className="inline-flex items-center rounded bg-discord-blurple px-1.5 py-[2px] text-[10px] font-semibold uppercase tracking-wide text-white">
                 BOT
               </span>
-              <span className="text-xs text-discord-muted">
-                Hari ini pukul{" "}
-                {new Intl.DateTimeFormat("id-ID", {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                }).format(new Date())}
+              <span className="text-xs text-discord-muted" suppressHydrationWarning>
+                Hari ini pukul {currentClock}
               </span>
             </div>
 
@@ -312,7 +325,9 @@ export const DiscordPreview = React.memo(function DiscordPreview({
                             <span aria-hidden="true">•</span>
                           )}
                           {embed.timestamp && (
-                            <span>{formatPreviewTime(embed.timestamp)}</span>
+                            <span suppressHydrationWarning>
+                              {mounted ? formatPreviewTime(embed.timestamp) : "—"}
+                            </span>
                           )}
                         </div>
                       )}
