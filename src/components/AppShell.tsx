@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   LayoutDashboard,
@@ -26,7 +26,6 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [formattedExpiry, setFormattedExpiry] = useState<string>("—");
@@ -77,8 +76,7 @@ export function AppShell({
     try {
       await fetch("/api/auth/logout", { method: "POST" });
     } finally {
-      router.replace("/login");
-      router.refresh();
+      window.location.assign("/login");
     }
   }
 
@@ -134,6 +132,7 @@ export function AppShell({
         <div className="flex items-center justify-between border-b border-imperial-border px-5 py-4">
           <Link
             href="/dashboard"
+            prefetch={false}
             onClick={() => setSidebarOpen(false)}
             className="touch-manipulation focus:outline-none"
           >
@@ -159,6 +158,7 @@ export function AppShell({
             </div>
             <Link
               href="/dashboard"
+              prefetch={false}
               onClick={() => setSidebarOpen(false)}
               className={`flex touch-manipulation items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                 pathname === "/dashboard"
@@ -187,6 +187,7 @@ export function AppShell({
                   <li key={ch.id}>
                     <Link
                       href={ch.route}
+                      prefetch={false}
                       onClick={() => setSidebarOpen(false)}
                       className={`flex touch-manipulation items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm transition-colors ${
                         active
