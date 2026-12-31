@@ -7,7 +7,7 @@ import { ImperialLogo } from "@/components/ImperialLogo";
 
 function LoginForm() {
   const searchParams = useSearchParams();
-  const nextPath = searchParams.get("next") || "/dashboard";
+  const nextPath = searchParams.get("next") || "/";
 
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -39,15 +39,11 @@ function LoginForm() {
         return;
       }
 
-      // Pastikan redirect hanya ke path internal
       const safeNext =
         nextPath.startsWith("/") && !nextPath.startsWith("//")
           ? nextPath
-          : "/dashboard";
+          : "/";
       setPassword("");
-
-      // Hard navigation setelah login agar browser memastikan cookie HttpOnly
-      // langsung aktif dan terhindar dari race condition router.replace + router.refresh di Next.js 14.
       window.location.assign(safeNext);
     } catch {
       setError("Gagal terhubung ke server autentikasi.");
