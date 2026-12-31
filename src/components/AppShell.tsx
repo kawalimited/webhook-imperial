@@ -142,15 +142,12 @@ export function AppShell({
         />
       )}
 
-      {/* Sidebar */}
+      {/* Sidebar — display:none (hidden) di mobile saat tertutup agar mustahil menghalangi sentuhan */}
       <aside
         id="mobile-sidebar"
-        aria-hidden={!sidebarOpen ? undefined : false}
-        className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-imperial-border bg-imperial-surface transition-transform duration-200 ease-out lg:static lg:z-auto lg:visible lg:pointer-events-auto lg:w-64 lg:max-w-none lg:shrink-0 lg:translate-x-0 ${
-          sidebarOpen
-            ? "visible pointer-events-auto translate-x-0"
-            : "invisible pointer-events-none -translate-x-full"
-        }`}
+        className={`${
+          sidebarOpen ? "fixed inset-y-0 left-0 z-50 flex" : "hidden"
+        } w-72 max-w-[85vw] flex-col border-r border-imperial-border bg-imperial-surface lg:static lg:z-auto lg:flex lg:w-64 lg:max-w-none lg:shrink-0`}
       >
         {/* Sidebar Header */}
         <div className="flex items-center justify-between border-b border-imperial-border px-5 py-4">
