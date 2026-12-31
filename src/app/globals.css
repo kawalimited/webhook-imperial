@@ -1,0 +1,58 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background-color: #0e0e11;
+  color: #f5f5f7;
+  min-height: 100%;
+  overflow-x: hidden;
+}
+
+body {
+  background-image:
+    radial-gradient(ellipse 80% 40% at 50% -10%, rgba(127, 18, 26, 0.18), transparent 70%),
+    linear-gradient(180deg, #0e0e11 0%, #0b0b0e 100%);
+  background-attachment: fixed;
+}
+
+/* Custom scrollbar halus */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #121216;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2c2c38;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #404052;
+}
+
+/* Utilitas fokus konsisten */
+.imperial-input {
+  @apply w-full rounded-lg border border-imperial-border bg-imperial-bg px-3.5 py-2.5 text-sm text-imperial-text placeholder:text-imperial-dim transition-colors focus:border-imperial-red focus:outline-none focus:ring-1 focus:ring-imperial-red/40;
+}
+
+.imperial-btn-primary {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg bg-imperial-red px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-imperial-red-hover focus:outline-none focus:ring-2 focus:ring-imperial-red/50 disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+.imperial-btn-secondary {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg border border-imperial-border bg-imperial-panel px-4 py-2.5 text-sm font-medium text-imperial-text transition-colors hover:border-imperial-border-light hover:bg-imperial-elevated focus:outline-none focus:ring-2 focus:ring-imperial-border disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+.imperial-card {
+  @apply rounded-xl border border-imperial-border bg-imperial-surface shadow-imperial;
+}
